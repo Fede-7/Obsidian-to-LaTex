@@ -45,7 +45,7 @@ convert_file() {
     # direttamente la riga di testo/titolo; per Pandoc serve una riga vuota
     # (">") prima della tabella, altrimenti la tabella diventa testo.
     perl -0pe 's/^(>[ \t]*[^|\s>][^\n]*\n)(?=>[ \t]*\|)/$1>\n/mg' "$real_input" | pandoc \
-        --from=markdown+wikilinks_title_after_pipe-implicit_figures \
+        --from=markdown+wikilinks_title_after_pipe-implicit_figures+lists_without_preceding_blankline \
         --to=latex \
         --template="$template" \
         --lua-filter="$lua_filter" \

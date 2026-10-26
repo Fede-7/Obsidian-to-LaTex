@@ -408,7 +408,7 @@
 %%  \coverpage{<corpo anno>}{<anno>}{<corpo titolo>}{<titolo>}
 %% ------------------------------------------------------------
 \providecommand\ubsrcdir{sources/}   % sovrascritto da build.sh (SOURCES_DIR)
-\providecommand\ub@logo{\ubsrcdir uni_logo_example.pdf}
+\providecommand\ub@logo{\ubsrcdir uni_logo.pdf}
 
 \tikzset{
   mpath/.style={fill=#1, draw=#1, line width=0pt},
