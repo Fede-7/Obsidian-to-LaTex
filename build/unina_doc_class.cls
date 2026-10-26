@@ -28,6 +28,11 @@
 %% ------------------------------------------------------------
 \RequirePackage{iftex}
 \RequireLuaTeX
+% Avvisi innocui che sporcano il log (nessun effetto sul PDF)
+\RequirePackage{silence}
+\WarningFilter{microtype}{Unknown slot number of character}
+\WarningFilter{latex}{Label(s) may have changed}
+
 \RequirePackage[svgnames]{xcolor}
 \RequirePackage{etoolbox}
 \RequirePackage{graphicx}
@@ -53,7 +58,7 @@
 \RequirePackage{listings}
 \RequirePackage{lstautogobble}
 \RequirePackage{lstfiracode}
-\RequirePackage[htt]{hyphenat}
+\RequirePackage{hyphenat}
 \RequirePackage{microtype}
 \RequirePackage{pdfpages}
 \RequirePackage[hidelinks]{hyperref}
