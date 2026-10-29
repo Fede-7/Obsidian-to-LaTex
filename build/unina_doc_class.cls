@@ -275,13 +275,13 @@
   {\normalfont}
   {\footnotesize\textsc{\chaptername\ \thechapter}}
   {0pt}
-  {\Needspace{6\baselineskip}\Large\bfseries\sffamily #1\global\def\currentchapter{#1}}
+  {\Large\bfseries\sffamily #1\global\def\currentchapter{#1}}
   [\vspace{-10pt}{\color{ub-rule}\rule{\textwidth}{.6pt}}]
 \titleformat{name=\chapter,numberless}[display]
   {\normalfont\filcenter}
   {}
   {0pt}
-  {\Needspace{6\baselineskip}\Large\bfseries\sffamily #1\global\def\currentchapter{#1}}
+  {\Large\bfseries\sffamily #1\global\def\currentchapter{#1}}
   [\vspace{-10pt}{\color{ub-rule}\rule{\textwidth}{.6pt}}]
 
 \titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{1.5ex plus .2ex minus .2ex}
@@ -289,13 +289,13 @@
   {\normalfont}
   {\footnotesize\textsc{Sezione \thesection}}
   {0pt}
-  {\Needspace{4\baselineskip}\Large\bfseries #1}
+  {\Large\bfseries #1}
   [\vspace{-10pt}{\color{ub-rule}\rule{\textwidth}{.6pt}}]
 \titleformat{name=\section,numberless}[display]
   {\normalfont}
   {}
   {0pt}
-  {\Needspace{4\baselineskip}\Large\bfseries #1}
+  {\Large\bfseries #1}
   [\vspace{-10pt}{\color{ub-rule}\rule{\textwidth}{.6pt}}]
 
 \titlespacing*{\subsection}{0pt}{1.2ex plus .2ex minus .2ex}{1ex plus .2ex minus .2ex}
@@ -303,19 +303,70 @@
   {\normalfont}
   {\footnotesize\textsc{Sottosezione \thesubsection}}
   {0pt}
-  {\Needspace{3\baselineskip}\normalsize\bfseries #1}
+  {\normalsize\bfseries #1}
 \titleformat{name=\subsection,numberless}[display]
   {\normalfont}
   {}
   {0pt}
-  {\Needspace{3\baselineskip}\normalsize\bfseries #1}
+  {\normalsize\bfseries #1}
 
 \titlespacing*{\subsubsection}{0pt}{1ex plus .2ex minus .2ex}{0.5ex plus .2ex minus .2ex}
 \titleformat{\subsubsection}[hang]
   {\normalfont\normalsize\bfseries}
   {}
   {0pt}
-  {\Needspace{2\baselineskip}#1}
+  {#1}
+
+%% ------------------------------------------------------------
+%%  Titoli sempre attaccati al testo che segue (livelli 1-6: # ... ######)
+%%  Un titolo non resta mai solo in fondo alla pagina: se sotto non c'e'
+%%  spazio per almeno qualche riga di testo, passa alla pagina successiva.
+%%  - \Needspace va PRIMA del titolo (prima era dentro il titolo, dopo
+%%    l'etichetta "Sezione N", e la poteva separare dal titolo vero e proprio).
+%%  - Titoli consecutivi (es. ## subito seguito da ###): niente interruzione
+%%    di pagina tra l'uno e l'altro, restano tutti insieme al testo.
+%%  - ##### e ###### (\paragraph, \subparagraph) erano senza regole.
+%% ------------------------------------------------------------
+\newcounter{ub@parastart}      % conta gli inizi di paragrafo
+\newcounter{ub@runinmark}      % valore del contatore quando parte un titolo run-in
+\setcounter{ub@runinmark}{-1}
+\AddToHook{para/begin}{\stepcounter{ub@parastart}}
+\newif\ifub@chain
+\newcommand\ub@keepnext[1]{%
+  \global\@secpenalty=-300\relax
+  \ub@chainfalse
+  \ifnum\value{ub@parastart}=\numexpr\value{ub@runinmark}+1\relax
+    % il titolo run-in precedente (#####/######) e' rimasto senza testo
+    \ub@chaintrue
+    \setcounter{ub@runinmark}{-1}%
+  \fi
+  \if@noskipsec
+    \leavevmode\par
+    \ub@chaintrue
+  \fi
+  \if@nobreak \ub@chaintrue \fi
+  \ifub@chain
+    % titolo subito dopo un altro titolo: niente interruzione fra i due
+    \global\@secpenalty=\@M
+    \nobreak
+  \else
+    \ifdefined\ub@groupneed
+      \Needspace{\ub@groupneed}\global\let\ub@groupneed\undefined
+    \else
+      \Needspace{#1}%
+    \fi
+  \fi}
+%% \ubneed{<spazio>}: scritto da obsidian_to_latex.lua davanti a ogni gruppo di
+%% titoli consecutivi; vale per tutto il gruppo (titoli + due righe di testo).
+\newcommand\ubneed[1]{\gdef\ub@groupneed{#1}}
+\newcommand\ub@keeprunin[1]{\ub@keepnext{#1}\global\setcounter{ub@runinmark}{\value{ub@parastart}}}
+\pretocmd{\chapter}{\ub@keepnext{6\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\chapter non agganciato}}
+\pretocmd{\section}{\ub@keepnext{5\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\section non agganciato}}
+\pretocmd{\subsection}{\ub@keepnext{4\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\subsection non agganciato}}
+\pretocmd{\subsubsection}{\ub@keepnext{3\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\subsubsection non agganciato}}
+\pretocmd{\paragraph}{\ub@keeprunin{3\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\paragraph non agganciato}}
+\pretocmd{\subparagraph}{\ub@keeprunin{3\baselineskip}}{}{\PackageWarning{unina_doc_class}{\string\subparagraph non agganciato}}
+
 
 %% ------------------------------------------------------------
 %%  Indice

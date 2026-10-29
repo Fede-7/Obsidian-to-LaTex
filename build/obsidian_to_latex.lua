@@ -491,6 +491,43 @@ function Meta(m)
 end
 
 --- ============================================================
+--- PART 5: TITOLI SEMPRE ATTACCATI AL TESTO
+--- ============================================================
+
+-- Righe (\baselineskip) che servono a un titolo di ciascun livello (# ... ######),
+-- senza il testo che lo segue.
+local HEADING_LINES = { [1] = 4, [2] = 3, [3] = 3, [4] = 2, [5] = 1, [6] = 1 }
+local TEXT_LINES = 2
+
+--- Davanti a ogni gruppo di titoli consecutivi (es. ## subito seguito da ###)
+--- scrive lo spazio che serve a tutto il gruppo piu' due righe di testo:
+--- se non c'e', il gruppo intero passa alla pagina dopo (vedi \ub@keepnext).
+function Pandoc(doc)
+    local out = pandoc.List()
+    local blocks = doc.blocks
+    local i = 1
+    while i <= #blocks do
+        local b = blocks[i]
+        if b.t == "Header" then
+            local need = TEXT_LINES
+            local j = i
+            while j <= #blocks and blocks[j].t == "Header" do
+                need = need + (HEADING_LINES[blocks[j].level] or 3)
+                j = j + 1
+            end
+            out:insert(pandoc.RawBlock("latex", "\\ubneed{" .. need .. "\\baselineskip}"))
+            for k = i, j - 1 do out:insert(blocks[k]) end
+            i = j
+        else
+            out:insert(b)
+            i = i + 1
+        end
+    end
+    doc.blocks = out
+    return doc
+end
+
+--- ============================================================
 --- RETURN FILTER TABLE
 --- ============================================================
 
@@ -500,4 +537,5 @@ return {
     { Image = Image },         -- Process images
     { BlockQuote = BlockQuote }, -- Process callouts
     { CodeBlock = CodeBlock },  -- Process code blocks
+    { Pandoc = Pandoc },        -- Titoli attaccati al testo (ultimo passaggio)
 }
