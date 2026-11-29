@@ -59,6 +59,14 @@ done
 # Genera i frammenti LaTeX inclusi da main.tex.
 "$script_dir/md-to-tex.sh" "$MD_DIR" "$CHAPTERS_OUT"
 
+# \lstinline con caratteri non ASCII manda in errore listings (LuaLaTeX):
+# in quei soli casi si usa \texttt (JetBrains), il resto resta com'è.
+perl -CSD -i -pe 's{\\passthrough\{\\lstinline(["!])(.*?)\1\}}{
+  my ($all, $t) = ($&, $2);
+  $t =~ /[^\x00-\x7F]/ ? "\\texttt{$t}" : $all
+}ge' "$CHAPTERS_OUT"/*.tex
+
+
 # Compila il documento principale e aggiorna l'indice.
 cd "$project_dir"
 if [ ! -d "$script_dir/node_modules" ]; then
@@ -95,10 +103,9 @@ paper_spec() {
   case "$1" in
     # Stampa
     A4)         printf 'a4paper' ;;
-    Print2Up)   printf 'a5paper' ;;
 
     # Tablet & Lettura digitale standard
-    B5J)        printf 'paperwidth=182mm,paperheight=257mm' ;;
+    # B5J)        printf 'paperwidth=182mm,paperheight=257mm' ;;
 
     # Dispositivi Desktop
     Screen)     printf 'paperwidth=528mm, paperheight=297mm' ;;
@@ -110,12 +117,12 @@ paper_spec() {
 if [ "$#" -gt 0 ]; then
   formats=("$@")
 else
-  formats=(B5J A4 Print2Up Screen)
+  formats=(A4 Screen) #aggiungere B5J se decommentato
 fi
 
 for fmt in "${formats[@]}"; do
   paper_spec "$fmt" >/dev/null || {
-    printf 'Errore: formato "%s" sconosciuto (B5J, A4, Print2Up, Screen).\n' "$fmt" >&2
+    printf 'Errore: formato "%s" sconosciuto (A4, Screen).\n' "$fmt" >&2
     exit 1
   }
 done
@@ -157,5 +164,8 @@ done
 
 # main.pdf = primo formato richiesto (B5 se si genera tutto)
 cp "$PDF_OUT/main-${formats[0]}.pdf" main.pdf
+
+#cancella i file momentanei
+latexmk -c
 
 echo "Compilazione completata -> pdf/: $(printf 'main-%s.pdf ' "${formats[@]}")"

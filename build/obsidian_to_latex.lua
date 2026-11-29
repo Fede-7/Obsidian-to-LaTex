@@ -383,6 +383,7 @@ local LANGUAGE_MAP = {
     ["perl"] = "Perl", ["pl"] = "Perl",
     ["r"] = "R",
     ["scala"] = "Scala",
+    ["rust"] = "Rust", ["rs"] = "Rust",
 
     -- Dati / configurazione
     ["json"] = "JSON", ["jsonc"] = "JSON",
@@ -451,28 +452,51 @@ local function display_name(fence, key)
     return fence:sub(1, 1):upper() .. fence:sub(2)
 end
 
---- Ogni blocco di codice diventa
----   \begin{ubcode}{<linguaggio listings>}{<etichetta>} ... \end{ubcode}
---- (ambiente definito in unina_doc_class.cls). Si emette direttamente LaTeX
---- perché Pandoc, per i linguaggi che non conosce (es. JavaScript), scrive un
---- lstlisting SENZA language= e il codice perde i colori.
-function CodeBlock(elem)
-    if elem.classes and elem.classes[1] and elem.classes[1]:lower() == "mermaid" then
-        return pandoc.RawBlock('tex', '\\begin{mermaid}\n' .. elem.text .. '\n\\end{mermaid}')
-    end
-
-    local fence = (elem.classes and elem.classes[1]) or ""
-    local key = normalize_lang(fence)
-    local lang = LANGUAGE_MAP[key] or ""
-    local label = (display_name(fence, key):gsub("([%$%&%%_#{}~^])", "\\%1"))
-
-    local text = elem.text:gsub("\n+$", "")
-    if text == "" then return elem end
-
-    return pandoc.RawBlock('tex', string.format(
-        "\\begin{ubcode}{%s}{%s}\n%s\n\\end{ubcode}", lang, label, text))
+local TEX_ESC = {
+    ["\\"] = "\\textbackslash{}", ["$"] = "\\$", ["&"] = "\\&",
+    ["%"] = "\\%", ["_"] = "\\_", ["#"] = "\\#", ["{"] = "\\{",
+    ["}"] = "\\}", ["~"] = "\\textasciitilde{}",
+    ["^"] = "\\textasciicircum{}", ['"'] = "\\textquotedbl{}",
+}
+local function tex_escape(s)
+return (s:gsub('[\\$&%%_#{}~^"]', TEX_ESC))
 end
 
+-- Avvolge ogni sequenza di caratteri non ASCII in (*@ ... @*)
+local function wrap_nonascii(s)
+return (s:gsub("[\x80-\xFF]+", function(run)
+return "(*@" .. run .. "@*)"
+end))
+end
+
+-- Codice inline: solo se contiene caratteri non ASCII
+function Code(elem)
+if elem.text:find("[\x80-\xFF]") then
+    return pandoc.RawInline("latex",
+                            "{\\JetBrains " .. tex_escape(elem.text) .. "}")
+    end
+    end
+
+    function CodeBlock(elem)
+    if elem.classes and elem.classes[1]
+        and elem.classes[1]:lower() == "mermaid" then
+        return pandoc.RawBlock('tex',
+                               '\\begin{mermaid}\n' .. elem.text .. '\n\\end{mermaid}')
+        end
+
+        local fence = (elem.classes and elem.classes[1]) or ""
+        local key = normalize_lang(fence)
+        local lang = LANGUAGE_MAP[key] or ""
+        local label = (display_name(fence, key):gsub("([%$%&%%_#{}~^])", "\\%1"))
+
+        local text = elem.text:gsub("\n+$", "")
+        if text == "" then return elem end
+
+            text = wrap_nonascii(text)
+
+            return pandoc.RawBlock('tex', string.format(
+                "\\begin{ubcode}{%s}{%s}\n%s\n\\end{ubcode}", lang, label, text))
+            end
 --- ============================================================
 --- PART 4: METADATA HANDLING
 --- ============================================================
@@ -495,9 +519,9 @@ end
 --- ============================================================
 
 return {
-    { Meta = Meta },           -- Process metadata first
-    { BlockQuote = Aside },    -- [!aside] (prima di Image)
-    { Image = Image },         -- Process images
-    { BlockQuote = BlockQuote }, -- Process callouts
-    { CodeBlock = CodeBlock },  -- Process code blocks
+    { Meta = Meta },
+    { BlockQuote = Aside },
+    { Image = Image },
+    { BlockQuote = BlockQuote },
+    { Code = Code, CodeBlock = CodeBlock },
 }
