@@ -1,0 +1,9 @@
+.git
+pdf
+chapters
+chapters_md
+mermaid
+build/node_modules
+main.pdf
+*.log
+Output_Example.pdf

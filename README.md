@@ -223,6 +223,30 @@ Al posto dell'immagine si può usare un grafico Mermaid dopo la riga `---`.
 
 ---
 
+## Docker (non testato)
+
+Il `Dockerfile` raccoglie Pandoc 3.9, LuaLaTeX con i pacchetti necessari, Node 22 e Chrome per Mermaid, così non serve installare nulla sulla macchina.
+
+> **Stato**: scritto ma **mai costruito né eseguito**. Dove è stato scritto Docker Hub, NodeSource e il download di Chrome erano bloccati; sono state verificate solo le singole dipendenze (nomi dei pacchetti apt, Pandoc da PyPI, lockfile npm). Se la build fallisce, segnalalo.
+
+```bash
+docker build -t obsidian-to-latex .
+
+# dalla radice del progetto; le note Obsidian vanno montate a parte
+docker run --rm \
+  -v "$PWD":/work \
+  -v /percorso/alla/vault:/vault \
+  -e OBSIDIAN_NOTES_DIR=/vault \
+  obsidian-to-latex                 # equivale a: bash build/build.sh
+
+docker run --rm -v "$PWD":/work -v /percorso/vault:/vault -e OBSIDIAN_NOTES_DIR=/vault \
+  obsidian-to-latex bash build/build.sh A4 --strict
+```
+
+I PDF finiscono in `pdf/` del progetto montato. Se `Images/`, `fonts/` e `sources/` non sono nel progetto, montali e indica i percorsi con `IMAGES_DIR`, `FONTS_DIR`, `SOURCES_DIR`.
+
+---
+
 ## Adattamenti per macOS
 
 Il progetto è scritto per Linux e usa strumenti GNU. Su macOS servono queste modifiche.

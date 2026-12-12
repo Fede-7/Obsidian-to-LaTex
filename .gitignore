@@ -20,7 +20,7 @@ main-pass1.*
 sources/uni_logo.pdf
 
 # Dipendenze Node e file temporanei di Mermaid
-build/node_modules/
+build/node_modules
 build/mermaid/
 
 # Link simbolici alle note Obsidian (puntano a percorsi locali)
