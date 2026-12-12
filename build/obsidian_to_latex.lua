@@ -114,6 +114,12 @@ function Link(elem)
     if key ~= "" and next(note_index()) ~= nil and not note_index()[key] then
         warn("wikilink senza nota di destinazione: [[" .. elem.target .. "]]")
     end
+    -- Nota esistente: link interno all'etichetta note:<nome> (vedi Pandoc qui sotto)
+    if key ~= "" and note_index()[key] then
+        return pandoc.Link(elem.content, "#note:" .. key)
+    end
+    -- Nota inesistente: resta il testo, senza link (il controllo la segnala)
+    if key ~= "" then return elem.content end
     return nil
 end
 
@@ -642,12 +648,27 @@ function Meta(m)
 end
 
 --- ============================================================
+--- Etichetta della nota (dopo il primo titolo), per i wikilink interni
+function Pandoc(doc)
+    local key = note_key(SOURCE)
+    local blocks, placed = {}, false
+    for _, b in ipairs(doc.blocks) do
+        table.insert(blocks, b)
+        if not placed and b.t == "Header" then
+            table.insert(blocks, pandoc.RawBlock('latex', '\\label{note:' .. key .. '}'))
+            placed = true
+        end
+    end
+    return pandoc.Pandoc(blocks, doc.meta)
+end
+
 --- RETURN FILTER TABLE
 --- ============================================================
 
 return {
     { Meta = Meta },
     { Link = Link },
+    { Pandoc = Pandoc },
     { BlockQuote = Aside },
     { Image = Image },
     { BlockQuote = BlockQuote },

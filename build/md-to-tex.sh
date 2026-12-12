@@ -113,13 +113,25 @@ if [ -d "$input" ]; then
         find -L "$input" -maxdepth 1 \( -type f -o -type l \) -name '*.md' -printf '%f\n' | sort
     )
     # awk '!seen[$0]++' tiene la prima occorrenza di ogni nome
+    converted=()
     while IFS= read -r name; do
         [ -n "$name" ] || continue
         markdown_file="$input/$name"
         [ -e "$markdown_file" ] || continue
         filename=$(basename "$name" .md)
         convert_file "$markdown_file" "$output_directory/$filename.tex"
+        converted+=("$filename")
     done < <(printf '%s\n' "$ordered_list" | awk '!seen[$0]++')
+
+    # File di include per main.tex: un \input per capitolo, nell'ordine di conversione.
+    # Il percorso e' relativo alla radice del progetto (la cartella dei capitoli).
+    chapters_rel=$(basename -- "$output_directory")
+    include_file="$output_directory/_include.tex"
+    : > "$include_file"
+    for filename in ${converted[@]+"${converted[@]}"}; do
+        printf '\\input{%s/%s}\n' "$chapters_rel" "$filename" >> "$include_file"
+    done
+    printf 'Indice capitoli: %s (%s voci)\n' "$include_file" "${#converted[@]}"
 else
     if [ ! -f "$input" ] && [ ! -L "$input" ]; then
         printf 'File non trovato: %s\n' "$input" >&2

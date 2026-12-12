@@ -176,7 +176,8 @@ Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che i
 
 - **Controllo** (prefisso `[ub-check]` su stderr): segnala wikilink senza nota di destinazione, immagini mancanti e transclusioni `![[Nota]]`, che non sono supportate. Senza `--strict` la build prosegue: al posto dell'immagine mancante compare un segnaposto `[immagine non disponibile: …]`.
 - **Build incrementale**: un capitolo viene riconvertito solo se la nota, il template o il filtro Lua sono più recenti.
-- **`order.txt`** nella radice: un nome di nota per riga (con o senza `.md`, `#` per i commenti). Decide l'ordine di conversione; le note non elencate seguono in ordine alfabetico. `main.tex` include ancora i capitoli a mano, quindi l'ordine nel PDF dipende da lì.
+- **`order.txt`** nella radice: un nome di nota per riga (con o senza `.md`, `#` per i commenti). Decide l'ordine dei capitoli nel PDF: `build/md-to-tex.sh` scrive `chapters/_include.tex` con un `\input` per nota in quest'ordine, e `main.tex` lo include (`\input{chapters/_include.tex}`). Le note non elencate seguono in ordine alfabetico. Tutte le note convertite finiscono nel PDF.
+- **Wikilink**: `[[Nota]]` diventa un link cliccabile alla nota corrispondente nel PDF. Se la nota non esiste, resta il testo e il controllo lo segnala.
 - **Immagini `.webp`**: ogni build richiama `convert_webp_to_png.sh` sulla cartella `Images`, che crea i `.png` e **cancella i `.webp` originali**.
 - **`.env` opzionale**: se `OBSIDIAN_NOTES_DIR` (e gli altri percorsi) sono già nell'ambiente, il file non serve.
 
