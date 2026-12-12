@@ -173,7 +173,7 @@ Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che i
 ./build/watch.sh A4            # ricompila quando cambia una nota, un'immagine o la build
 ```
 
-- **Controllo** (prefisso `[ub-check]` su stderr): segnala wikilink senza nota di destinazione, immagini mancanti e transclusioni `![[Nota]]`, che non sono supportate. Senza `--strict` la build prosegue: al posto dell'immagine mancante compare un segnaposto `[immagine non disponibile: …]`.
+- **Controllo** (prefisso `[ub-check]` su stderr): segnala wikilink senza nota di destinazione, immagini mancanti e note da includere che non esistono. Senza `--strict` la build prosegue: al posto dell'immagine mancante compare un segnaposto `[immagine non disponibile: …]`.
 - **Build incrementale**: un capitolo viene riconvertito solo se la nota, il template o il filtro Lua sono più recenti. Anche la compilazione è incrementale: `latexmk` riusa gli ausiliari in `build/.latex/` e ricompila solo se serve. I diagrammi Mermaid vengono generati solo quando cambia il sorgente: il PDF prende il nome dal contenuto (`mermaid/mermaid-<hash>.pdf`), quindi uno stesso diagramma non viene mai rifatto. I vecchi PDF restano in `mermaid/` e si possono cancellare a mano.
 - **`order.txt`** nella radice: un nome di nota per riga (con o senza `.md`, `#` per i commenti). Decide l'ordine dei capitoli nel PDF: `build/md-to-tex.sh` scrive `chapters/_include.tex` con un `\input` per nota in quest'ordine, e `main.tex` lo include (`\input{chapters/_include.tex}`). Le note non elencate seguono in ordine alfabetico. Tutte le note convertite finiscono nel PDF.
 - **Wikilink**: `[[Nota]]` diventa un link cliccabile alla nota corrispondente nel PDF. Se la nota non esiste, resta il testo e il controllo lo segnala.
@@ -225,6 +225,8 @@ Al posto dell'immagine si può usare un grafico Mermaid dopo la riga `---`.
 ![[figura.png|40%]]          # 40% della riga
 ![Didascalia|200](figura.png)
 ```
+
+**Transclusione**: un paragrafo che contiene solo `![[Nota]]` include il contenuto della nota. I titoli della nota scendono di un livello, così restano sotto il capitolo che la include.
 
 **Didascalie e riferimenti alle figure**: una didascalia si scrive nel testo alternativo dell'immagine in Markdown, e l'etichetta con `{#fig:nome}`. Il riferimento si fa con `[@fig:nome]` e produce "Figura N.M". Le immagini Obsidian `![[...]]` non hanno didascalia.
 

@@ -124,6 +124,39 @@ function Link(elem)
 end
 
 --- ============================================================
+--- TRANSCLUSIONE: un paragrafo che contiene solo ![[Nota]] include la nota
+--- ============================================================
+--- Il contenuto della nota viene letto e inserito qui (un livello, titoli spostati di uno).
+--- E' il primo passaggio del filtro, cosi' i passaggi successivi elaborano anche il contenuto incluso.
+
+local function transclude_note(target)
+    local real = note_index()[note_key(target)]
+    if not real or not NOTES_DIR or NOTES_DIR == "" then return nil end
+    local f = io.open(NOTES_DIR .. "/" .. real .. ".md", "rb")
+    if not f then return nil end
+    local text = f:read("a")
+    f:close()
+    local ok, doc = pcall(pandoc.read, text, "markdown+wikilinks_title_after_pipe-implicit_figures")
+    if not ok then
+        warn("nota da includere non leggibile: " .. real .. ".md")
+        return nil
+    end
+    local shifted = doc:walk({
+        Header = function(h) h.level = math.min(h.level + 1, 6) return h end,
+    })
+    return shifted.blocks
+end
+
+function Transclude(para)
+    if #para.content ~= 1 then return nil end
+    local img = para.content[1]
+    if img.t ~= "Image" then return nil end
+    -- con un'estensione e' un'immagine, senza e' una nota
+    if img.src:match("%.%w+$") then return nil end
+    return transclude_note(img.src)
+end
+
+--- ============================================================
 --- MERMAID: il PDF si genera qui, e solo se il diagramma e' nuovo
 --- ============================================================
 --- Il nome del file deriva dal contenuto: stesso diagramma = stesso PDF, che non
@@ -752,6 +785,7 @@ end
 --- ============================================================
 
 return {
+    { Para = Transclude },
     { Meta = Meta },
     { Link = Link },
     { Pandoc = Pandoc },
