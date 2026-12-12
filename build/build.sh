@@ -68,6 +68,23 @@ for command_name in pandoc lualatex; do
   fi
 done
 
+if [ ! -d "$script_dir/node_modules" ]; then
+  if ! command -v npm >/dev/null 2>&1; then
+    printf 'Errore: npm non trovato. Installa Node.js/npm prima di usare build/.\n' >&2
+    exit 1
+  fi
+  npm install --prefix "$script_dir" --no-audit --no-fund
+fi
+
+if [ -x "$script_dir/node_modules/.bin/mmdc" ]; then
+  export PATH="$script_dir/node_modules/.bin:$PATH"
+fi
+
+if ! command -v mmdc >/dev/null 2>&1; then
+  printf 'Errore: mmdc non trovato nella cartella build/. Esegui npm install --prefix build.\n' >&2
+  exit 1
+fi
+
 # Converte le immagini .webp in .png (LaTeX non le legge).
 if [ -d "$IMAGES_PATH" ]; then
   bash "$script_dir/convert_webp_to_png.sh" "$IMAGES_PATH" >/dev/null
@@ -101,25 +118,7 @@ perl -CSD -i -pe 's{\\passthrough\{\\lstinline(["!])(.*?)\1\}}{
 
 # Compila il documento principale e aggiorna l'indice.
 cd "$project_dir"
-if [ ! -d "$script_dir/node_modules" ]; then
-  if ! command -v npm >/dev/null 2>&1; then
-    printf 'Errore: npm non trovato. Installa Node.js/npm prima di usare build/.\n' >&2
-    exit 1
-  fi
-  npm install --prefix "$script_dir" --no-audit --no-fund
-fi
-
-if [ -x "$script_dir/node_modules/.bin/mmdc" ]; then
-  export PATH="$script_dir/node_modules/.bin:$PATH"
-fi
-
-if ! command -v mmdc >/dev/null 2>&1; then
-  printf 'Errore: mmdc non trovato nella cartella build/. Esegui npm install --prefix build.\n' >&2
-  exit 1
-fi
-
 mkdir -p "$script_dir/mermaid"
-rm -f "$script_dir/mermaid/"*.mmd "$script_dir/mermaid/"*.pdf
 
 # ---------------------------------------------------------------------------
 # Formati di uscita. Senza argomenti genera tutti i formati; altrimenti solo
@@ -194,7 +193,6 @@ compile_format() {
 # Il pacchetto NON rigenera un PDF gia' presente: va svuotata a ogni build, altrimenti i diagrammi modificati restano quelli vecchi.
 
 mkdir -p "$MERMAID_OUT"
-rm -f "$MERMAID_OUT/"*.mmd "$MERMAID_OUT/"*.pdf
 
 for fmt in "${formats[@]}"; do
   compile_format "$fmt"

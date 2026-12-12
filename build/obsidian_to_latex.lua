@@ -124,6 +124,44 @@ function Link(elem)
 end
 
 --- ============================================================
+--- MERMAID: il PDF si genera qui, e solo se il diagramma e' nuovo
+--- ============================================================
+--- Il nome del file deriva dal contenuto: stesso diagramma = stesso PDF, che non
+--- viene mai rigenerato. Serve UB_MERMAID_DIR e UB_MMDC (impostati da md-to-tex.sh).
+
+local MERMAID_DIR = os.getenv("UB_MERMAID_DIR")
+local MMDC        = os.getenv("UB_MMDC")
+
+local function fnv1a(s)
+    local h = 2166136261
+    for i = 1, #s do
+        h = ((h ~ s:byte(i)) * 16777619) & 0xffffffff
+    end
+    return string.format("%08x", h)
+end
+
+--- Ritorna il comando LaTeX con il diagramma, oppure nil se Mermaid non e' configurato.
+local function mermaid_latex(code)
+    if not MERMAID_DIR or MERMAID_DIR == "" or not MMDC or MMDC == "" then
+        return nil
+    end
+    local name = "mermaid-" .. fnv1a(code)
+    local mmd = MERMAID_DIR .. "/" .. name .. ".mmd"
+    local pdf = MERMAID_DIR .. "/" .. name .. ".pdf"
+    if not file_exists(pdf) then
+        os.execute(string.format('mkdir -p "%s"', MERMAID_DIR))
+        local f = io.open(mmd, "wb")
+        if f then f:write(code, "\n") f:close() end
+        os.execute(string.format('"%s" -i "%s" -o "%s" --quiet', MMDC, mmd, pdf))
+    end
+    if file_exists(pdf) then
+        return string.format("\\mermaidfig{%s}", pdf)
+    end
+    warn("diagramma Mermaid non generato (sorgente: " .. mmd .. ")")
+    return "\\fbox{\\textit{[diagramma Mermaid non generato]}}"
+end
+
+--- ============================================================
 --- PART 1: IMAGE HANDLING
 --- ============================================================
 
@@ -437,8 +475,9 @@ function Aside(elem)
                 tag_size or "0.420\\linewidth"))
         }
         for _, b in ipairs(text) do table.insert(blocks, b) end
-        table.insert(blocks, pandoc.RawBlock('tex',
-            "\\ubasidesplit\n\\begin{mermaid}\n" .. mermaid_code .. "\n\\end{mermaid}"))
+        local fig = mermaid_latex(mermaid_code)
+            or ("\\begin{mermaid}\n" .. mermaid_code .. "\n\\end{mermaid}")
+        table.insert(blocks, pandoc.RawBlock('tex', "\\ubasidesplit\n" .. fig))
         table.insert(blocks, pandoc.RawBlock('tex', "\\end{ubasidem}"))
         return blocks
     end
@@ -613,8 +652,8 @@ if elem.text:find("[\x80-\xFF]") then
     function CodeBlock(elem)
     if elem.classes and elem.classes[1]
         and elem.classes[1]:lower() == "mermaid" then
-        return pandoc.RawBlock('tex',
-                               '\\begin{mermaid}\n' .. elem.text .. '\n\\end{mermaid}')
+        return pandoc.RawBlock('tex', mermaid_latex(elem.text)
+            or ('\\begin{mermaid}\n' .. elem.text .. '\n\\end{mermaid}'))
         end
 
         local fence = (elem.classes and elem.classes[1]) or ""

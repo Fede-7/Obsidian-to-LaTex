@@ -25,6 +25,8 @@ default_output=$(resolve_path "${CHAPTERS_DIR:-chapters}")
 export UB_IMAGES_DIR=$(resolve_path "${IMAGES_DIR:-Images}")
 export UB_NOTES_DIR="$default_input"
 export UB_IMAGES_CACHE=""
+export UB_MERMAID_DIR=$(resolve_path "${MERMAID_DIR:-mermaid}")
+export UB_MMDC="$script_dir/node_modules/.bin/mmdc"
 
 usage() {
     printf 'Uso: %s [FILE.md [FILE.tex]]\n' "$(basename "$0")"

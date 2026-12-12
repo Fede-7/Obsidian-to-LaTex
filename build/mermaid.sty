@@ -6,6 +6,10 @@
 \RequirePackage{fancyvrb}
 
 \newcounter{mermaid}
+
+% Diagramma gia' generato da obsidian_to_latex.lua (vedi mermaid_latex)
+\newcommand{\mermaidfig}[1]{%
+  \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{#1}}
 \newcommand{\mermaid@input}{}
 \newcommand{\mermaid@output}{}
 \newcommand{\mermaid@directory}{mermaid}
