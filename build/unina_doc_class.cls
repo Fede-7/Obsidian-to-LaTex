@@ -535,6 +535,10 @@
   \ub@boxpalette{ex}   {152E22}{48BB78}{C6F6D5}{9AE6B4}
   \ub@boxpalette{lab}  {231B32}{B794F4}{E9D8FD}{D6BCFA}
   \ub@boxpalette{gen}  {2D3748}{A0AEC0}{EDF2F7}{F7FAFC}
+  \ub@boxpalette{thm}  {2A2140}{9F7AEA}{E9D8FD}{D6BCFA}
+  \ub@boxpalette{lem}  {14302F}{4FD1C5}{B2F5EA}{81E6D9}
+  \ub@boxpalette{cor}  {3A2415}{ED8936}{FBD38D}{F6AD55}
+  \ub@boxpalette{proof}{2D3748}{A0AEC0}{EDF2F7}{F7FAFC}
 \else
   \ub@boxpalette{def}  {F0F4F8}{2B6CB0}{1A365D}{1A202C}
   \ub@boxpalette{info} {F0F7FF}{3182CE}{1A365D}{2C5282}
@@ -543,6 +547,10 @@
   \ub@boxpalette{ex}   {F0FFF4}{38A169}{1C4532}{22543D}
   \ub@boxpalette{lab}  {F3E8FF}{805AD5}{322659}{44337A}
   \ub@boxpalette{gen}  {F7FAFC}{4A5568}{2D3748}{1A202C}
+  \ub@boxpalette{thm}  {F5F0FF}{6B46C1}{2D1B5E}{322659}
+  \ub@boxpalette{lem}  {EEF9F7}{2C7A7B}{1D4044}{234E52}
+  \ub@boxpalette{cor}  {FFF7ED}{C05621}{7B341E}{9C4221}
+  \ub@boxpalette{proof}{F7FAFC}{718096}{2D3748}{4A5568}
 \fi
 
 % \ub@boxlabel[colore]{testo}{spostamento verticale}
@@ -614,12 +622,26 @@
 \ub@measurelabel{\ubLabelLab}
 \geometry{left=\dimexpr\ub@maxlabel+\ub@labelpad\relax}
 
+\newcommand\ubLabelTheorem{Teorema}
+\newcommand\ubLabelLemma{Lemma}
+\newcommand\ubLabelCorollary{Corollario}
+\newcommand\ubLabelProof{Dimostrazione}
+\ub@measurelabel{\ubLabelTheorem}
+\ub@measurelabel{\ubLabelLemma}
+\ub@measurelabel{\ubLabelCorollary}
+\ub@measurelabel{\ubLabelProof}
+
 \ub@newcallout{Definition}{\ubLabelDefinition}{}{def} {4pt}{}
 \ub@newcallout{infobox}   {\ubLabelInfo}      {}{info}{4pt}{}
 \ub@newcallout{warningbox}{\ubLabelWarning}   {}{warn}{4pt}{}
 \ub@newcallout{errorbox}  {\ubLabelError}     {}{err} {4pt}{}
 \ub@newcallout{esempiobox}{\ubLabelExample}   {}{ex}  {8pt}{left=10pt,right=10pt}
 \ub@newcallout{labbox}    {\ubLabelLab}       {}{lab} {4pt}{}
+% Teoremi, lemmi, corollari e dimostrazioni (callout [!theorem], [!lemma], [!corollary], [!proof])
+\ub@newcallout{teoremabox}      {\ubLabelTheorem}   {}{thm}  {4pt}{}
+\ub@newcallout{lemmabox}        {\ubLabelLemma}     {}{lem}  {4pt}{}
+\ub@newcallout{corollariobox}   {\ubLabelCorollary} {}{cor}  {4pt}{}
+\ub@newcallout{dimostrazionebox}{\ubLabelProof}     {}{proof}{4pt}{}
 
 % Alias identici a infobox
 \let\infoboxtag\infobox

@@ -331,7 +331,14 @@ local CALLOUT_ENV_MAP = {
     ["pratica"]   = "labbox",
     ["quote"]     = "ubquote",     -- titolo = autore
     ["citazione"] = "ubquote",
-    ["cite"]      = "ubquote"
+    ["cite"]      = "ubquote",
+    ["theorem"]     = "teoremabox",
+    ["teorema"]     = "teoremabox",
+    ["lemma"]       = "lemmabox",
+    ["corollary"]   = "corollariobox",
+    ["corollario"]  = "corollariobox",
+    ["proof"]       = "dimostrazionebox",
+    ["dimostrazione"] = "dimostrazionebox",
 }
 
 local function escape_latex(text)
