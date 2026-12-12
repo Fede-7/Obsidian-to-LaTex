@@ -28,6 +28,11 @@ export UB_IMAGES_CACHE=""
 export UB_MERMAID_DIR=$(resolve_path "${MERMAID_DIR:-mermaid}")
 export UB_MMDC="$script_dir/node_modules/.bin/mmdc"
 
+# Bibliografia: se esiste refs.bib (BIB_FILE in .env), Pandoc emette \autocite e simili per biblatex.
+bib_file=$(resolve_path "${BIB_FILE:-refs.bib}")
+bib_flag=""
+if [ -f "$bib_file" ]; then bib_flag="--biblatex"; fi
+
 usage() {
     printf 'Uso: %s [FILE.md [FILE.tex]]\n' "$(basename "$0")"
     printf '     %s DIRECTORY [OUTPUT_DIRECTORY]\n' "$(basename "$0")"
@@ -69,6 +74,7 @@ convert_file() {
         --top-level-division=chapter \
         --syntax-highlighting=idiomatic \
         --table-of-contents \
+        $bib_flag \
         --toc-depth=2 \
         --output="$output"
 

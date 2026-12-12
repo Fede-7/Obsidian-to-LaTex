@@ -12,6 +12,10 @@
 \pagestyle{plain}
 \gdef\xauthors{\hi{\iuser{Autore}}}
 
+% Bibliografia (biblatex + biber). refs.bib nella radice del progetto: se manca, non si stampa nulla.
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\IfFileExists{refs.bib}{\addbibresource{refs.bib}}{}
+
 \begin{document}
   
   \coverpage{14}{\documentyear}{32}{\documentname}
@@ -20,5 +24,7 @@
 
   \part[Output di esempio]{Esempio}
   \input{chapters/_include.tex}
+
+  \IfFileExists{refs.bib}{\printbibliography}{}
 
 \end{document}

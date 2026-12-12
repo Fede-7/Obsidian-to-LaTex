@@ -182,6 +182,7 @@ Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che i
 
 **Requisiti emersi dalle prove** (oltre a quelli sopra):
 - Pandoc di Ubuntu 24.04 (3.1.3) non riconosce `--syntax-highlighting`: serve una versione più recente (testato con Pandoc 3.9).
+- Bibliografia: `biber` e `texlive-bibtex-extra` (biblatex).
 - Pacchetti Debian/Ubuntu: `texlive-luatex`, `texlive-lang-italian`, `texlive-plain-generic`, `fonts-noto-core`, `fonts-noto-cjk`, `fonts-dejavu-core`, `fonts-lmodern`. Senza i font Noto e DejaVu la classe non compila (font di ripiego).
 
 ---
@@ -224,6 +225,12 @@ Al posto dell'immagine si può usare un grafico Mermaid dopo la riga `---`.
 
 Come mostra la [@fig:flusso], ...
 ```
+
+**Tabelle con didascalia e riferimento**: come le figure, con `Table: ... {#tab:nome}` sotto la tabella. Il riferimento è `[@tab:nome]` ("Tabella N.M").
+
+**Equazioni numerate**: una formula in display con `\label{eq:nome}` dentro `$$ ... $$` diventa un'equazione numerata. Il riferimento è `[@eq:nome]`, che produce "(N.M)".
+
+**Bibliografia**: se nella radice del progetto c'è `refs.bib` (BIB_FILE in `.env` per un altro percorso), le citazioni `[@chiave]` diventano `[N]` e la bibliografia viene stampata alla fine del documento. Il file si esporta da Zotero con Better BibTeX (formato BibLaTeX o BibTeX). Lo stile si cambia in `main.tex` (`style=numeric`, per esempio `authoryear` o `ieee`).
 
 **Diagrammi Mermaid**: blocco ` ```mermaid ` standard. Ogni diagramma viene salvato in `mermaid/` e compilato in PDF da `mmdc`.
 

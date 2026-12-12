@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       texlive-luatex texlive-latex-recommended texlive-latex-extra \
       texlive-fonts-recommended texlive-pictures texlive-science \
       texlive-plain-generic texlive-lang-italian \
+      texlive-bibtex-extra biber \
       fonts-lmodern fonts-noto-core fonts-noto-cjk fonts-dejavu-core \
       libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
       libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
