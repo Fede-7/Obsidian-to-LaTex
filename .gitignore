@@ -35,3 +35,7 @@ mermaid/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Ausiliari latexmk e file di avvio
+build/.latex/
+build/.latex-run-*.tex

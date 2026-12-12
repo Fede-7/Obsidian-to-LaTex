@@ -125,19 +125,14 @@ rm -f "$script_dir/mermaid/"*.mmd "$script_dir/mermaid/"*.pdf
 # Formati di uscita. Senza argomenti genera tutti i formati; altrimenti solo
 # quelli indicati:   
     # A4        : Stampa Classica
-    # Print2Up  : 2 Fogli per pagina
-    # B5J       : Per Tablet
     # Screen    : Monitor/Proiettore 
-# Ogni PDF finisce in pdf/main-<formato>.pdf (e B5 resta anche come main.pdf).
+# Ogni PDF finisce in pdf/main-<formato>.pdf (il primo formato richiesto resta anche come main.pdf).
 # Il formato arriva alla classe tramite \ubpaper (vedi unina_doc_class.cls).
 # ---------------------------------------------------------------------------
 paper_spec() {
   case "$1" in
     # Stampa
     A4)         printf 'a4paper' ;;
-
-    # Tablet & Lettura digitale standard
-    # B5J)        printf 'paperwidth=182mm,paperheight=257mm' ;;
 
     # Dispositivi Desktop
     Screen)     printf 'paperwidth=528mm, paperheight=297mm' ;;
@@ -149,7 +144,7 @@ paper_spec() {
 if [ "${#args[@]}" -gt 0 ]; then
   formats=("${args[@]}")
 else
-  formats=(A4 Screen) #aggiungere B5J se decommentato
+  formats=(A4 Screen)
 fi
 
 for fmt in "${formats[@]}"; do
@@ -169,20 +164,31 @@ compile_format() {
 
   printf '\n=== Formato %s (%s) ===\n' "$fmt" "$paper"
 
-  # Usa un job separato nella prima passata: un aux interrotto non deve mai
-  # essere letto dalla compilazione finale. L'indice dipende dal formato,
-  # quindi ogni formato ha le sue due passate.
-  rm -f main.aux main.toc main.out main.lof main.lot main.log main-pass1.*
-  
+  # latexmk ricompila solo cio' che serve: indice, riferimenti e citazioni
+  # passano da soli, con il numero di passate giusto. Gli ausiliari restano in
+  # build/.latex/<formato> tra una build e l'altra; --force li cancella.
+  local aux_dir="$script_dir/.latex/$fmt"
+  local run_file="$script_dir/.latex-run-$fmt.tex"
+  if [ "$force" -eq 1 ]; then
+    rm -rf "$aux_dir"
+  fi
+  mkdir -p "$aux_dir"
+  # Il file di avvio si riscrive solo se cambia: altrimenti latexmk lo vede piu' recente e ricompila sempre.
+  if [ "$(cat "$run_file" 2>/dev/null || true)" != "$tex_input" ]; then
+    printf '%s\n' "$tex_input" > "$run_file"
+  fi
+
   # openout_any=a: i path da .env possono essere assoluti (es. MERMAID_DIR),
   # e con la modalita' paranoica di TeX la scrittura del sorgente mermaid fallisce.
-  TEXINPUTS="$script_dir:" openout_any=a lualatex --shell-escape -jobname=main-pass1 -interaction=nonstopmode -halt-on-error "$tex_input"
-  cp main-pass1.toc main.toc
-  rm -f main.aux main.out main.log main-pass1.*
-  TEXINPUTS="$script_dir:" openout_any=a lualatex --shell-escape -jobname=main -interaction=nonstopmode -halt-on-error "$tex_input"
+  if ! TEXINPUTS="$script_dir:" openout_any=a latexmk -lualatex -shell-escape \
+        -interaction=nonstopmode -outdir="$aux_dir" -jobname="main-$fmt" "$run_file"; then
+    printf 'Errore LaTeX nel formato %s: vedi %s/main-%s.log\n' "$fmt" "$aux_dir" "$fmt" >&2
+    exit 1
+  fi
+  [ -f "$aux_dir/main-$fmt.pdf" ] || { printf 'PDF non prodotto per %s\n' "$fmt" >&2; exit 1; }
 
   mkdir -p "$PDF_OUT"
-  cp main.pdf "$PDF_OUT/main-$fmt.pdf"
+  cp "$aux_dir/main-$fmt.pdf" "$PDF_OUT/main-$fmt.pdf"
 }
 
 # Il pacchetto NON rigenera un PDF gia' presente: va svuotata a ogni build, altrimenti i diagrammi modificati restano quelli vecchi.
@@ -197,7 +203,5 @@ done
 # main.pdf = primo formato richiesto (B5 se si genera tutto)
 cp "$PDF_OUT/main-${formats[0]}.pdf" main.pdf
 
-#cancella i file momentanei
-latexmk -c >/dev/null 2>&1 || true
 
 echo "Compilazione completata -> pdf/: $(printf 'main-%s.pdf ' "${formats[@]}")"

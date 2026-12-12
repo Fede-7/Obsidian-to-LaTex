@@ -130,7 +130,7 @@ Esegui tutto dalla **radice del progetto** (lo script legge `./.env`):
 chmod +x build/*.sh          # solo la prima volta
 ./build/build.sh             # genera tutti i formati
 ./build/build.sh A4          # genera solo il formato A4
-./build/build.sh B5J Screen  # genera più formati specifici
+./build/build.sh A4 Screen   # genera più formati specifici
 ```
 
 Alla prima esecuzione lo script:
@@ -138,7 +138,7 @@ Alla prima esecuzione lo script:
 1. crea i collegamenti alle note in `chapters_md/`;
 2. converte i `.md` in `chapters/*.tex` con Pandoc;
 3. installa automaticamente le dipendenze Node in `build/node_modules/` (`mmdc`);
-4. compila il documento con LuaLaTeX **due volte** per ogni formato (la prima per produrre l'indice).
+4. compila il documento con LuaLaTeX tramite **latexmk** (rilancia le passate necessarie, indice incluso).
 
 ### Formati disponibili
 
@@ -147,7 +147,6 @@ Alla prima esecuzione lo script:
 | `A4` | A4 | Stampa classica (predefinito) |
 | `Screen` | 528 × 297 mm | Monitor e proiettori (predefinito) |
 
-`B5J` è commentato in `build.sh` (funzione `paper_spec`) e `Print2Up` non è definito: per usarli va riattivata o aggiunta la voce lì.
 
 ### Risultato
 
@@ -175,7 +174,7 @@ Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che i
 ```
 
 - **Controllo** (prefisso `[ub-check]` su stderr): segnala wikilink senza nota di destinazione, immagini mancanti e transclusioni `![[Nota]]`, che non sono supportate. Senza `--strict` la build prosegue: al posto dell'immagine mancante compare un segnaposto `[immagine non disponibile: …]`.
-- **Build incrementale**: un capitolo viene riconvertito solo se la nota, il template o il filtro Lua sono più recenti.
+- **Build incrementale**: un capitolo viene riconvertito solo se la nota, il template o il filtro Lua sono più recenti. Anche la compilazione è incrementale: `latexmk` riusa gli ausiliari in `build/.latex/` e ricompila solo se serve. I diagrammi Mermaid vengono rigenerati a ogni build, quindi il PDF viene sempre rifatto quando ci sono diagrammi.
 - **`order.txt`** nella radice: un nome di nota per riga (con o senza `.md`, `#` per i commenti). Decide l'ordine dei capitoli nel PDF: `build/md-to-tex.sh` scrive `chapters/_include.tex` con un `\input` per nota in quest'ordine, e `main.tex` lo include (`\input{chapters/_include.tex}`). Le note non elencate seguono in ordine alfabetico. Tutte le note convertite finiscono nel PDF.
 - **Wikilink**: `[[Nota]]` diventa un link cliccabile alla nota corrispondente nel PDF. Se la nota non esiste, resta il testo e il controllo lo segnala.
 - **Immagini `.webp`**: ogni build richiama `convert_webp_to_png.sh` sulla cartella `Images`, che crea i `.png` e **cancella i `.webp` originali**.
