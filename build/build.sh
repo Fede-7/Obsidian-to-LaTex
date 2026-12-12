@@ -85,6 +85,16 @@ if ! command -v mmdc >/dev/null 2>&1; then
   exit 1
 fi
 
+# Metadati del frontespizio: metadata.yaml -> chapters/_meta.tex (via meta.template).
+meta_out="$CHAPTERS_OUT/_meta.tex"
+if [ -f "$project_dir/metadata.yaml" ]; then
+  mkdir -p "$CHAPTERS_OUT"
+  { printf -- '---\n'; cat "$project_dir/metadata.yaml"; printf -- '\n---\n'; } \
+    | pandoc -f markdown -t latex --template="$script_dir/meta.template" -o "$meta_out"
+else
+  rm -f "$meta_out"
+fi
+
 # Converte le immagini .webp in .png (LaTeX non le legge).
 if [ -d "$IMAGES_PATH" ]; then
   bash "$script_dir/convert_webp_to_png.sh" "$IMAGES_PATH" >/dev/null

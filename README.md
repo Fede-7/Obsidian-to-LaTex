@@ -187,6 +187,14 @@ Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che i
 
 ---
 
+### Frontespizio e metadati
+
+Copia `metadata.example.yaml` in `metadata.yaml` (nella radice) e compila i campi: titolo, anno, università, dipartimento, autore, relatore, matricola, parole chiave e abstract. La build li trasforma in `chapters/_meta.tex`, che il documento include. Se il file non c'è, il frontespizio resta quello predefinito di `main.tex`. L'abstract va su una pagina dopo la copertina, con le parole chiave sotto. Il relatore e la matricola compaiono su una pagina a sé.
+
+Dopo la copertina ci sono gli elenchi di figure e tabelle. Compaiono anche se vuoti.
+
+---
+
 ## Sintassi Obsidian supportata
 
 **Callout** (tipi riconosciuti: `note`, `info`, `tip`, `warning`, `danger`, `error`, `example`, `esempio`, `esercizio`, `lab`, `laboratorio`, `quote`, `citazione`, `def`, e altri):

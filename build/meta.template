@@ -1,0 +1,10 @@
+\gdef\documentname{$title$}
+\gdef\documentyear{$year$}
+\gdef\documentUniversity{$university$}
+\gdef\documentUniName{$uniname$}
+\gdef\author{$author$}
+\gdef\xauthors{\hi{\iuser{$author$}}}
+\gdef\ubsupervisor{$supervisor$}
+\gdef\ubmatricola{$matricola$}
+\gdef\ubkeywords{$keywords$}
+\gdef\ubabstract{$abstract$}

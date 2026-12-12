@@ -16,11 +16,34 @@
 \usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
 \IfFileExists{refs.bib}{\addbibresource{refs.bib}}{}
 
+% Metadati: metadata.yaml (in radice) genera chapters/_meta.tex, che sovrascrive i \gdef sopra.
+\providecommand*\ubsupervisor{}
+\providecommand*\ubmatricola{}
+\providecommand*\ubkeywords{}
+\providecommand*\ubabstract{}
+\IfFileExists{chapters/_meta.tex}{\input{chapters/_meta.tex}}{}
+
 \begin{document}
   
   \coverpage{14}{\documentyear}{32}{\documentname}
 
+  \ifdefempty{\ubsupervisor}{}{%
+    \clearpage\vspace*{\fill}
+    \begin{center}
+      {\Large Relatore: \ubsupervisor\par}\vspace{0.5em}
+      {\large Matricola: \ubmatricola\par}
+    \end{center}
+    \vspace*{\fill}\clearpage}
+
+  \ifdefempty{\ubabstract}{}{%
+    \begin{abstract}\ubabstract
+      \ifdefempty{\ubkeywords}{}{\par\medskip\noindent\textbf{Parole chiave:} \ubkeywords}
+    \end{abstract}\clearpage}
+
   \tableofcontents
+
+  \listoffigures
+  \listoftables
 
   \part[Output di esempio]{Esempio}
   \input{chapters/_include.tex}
