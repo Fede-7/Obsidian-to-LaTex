@@ -224,6 +224,15 @@ function Image(elem)
         end
     end
     
+    -- Didascalia vera (Markdown: ![Testo|200](img.png){#fig:nome}); la parte dopo "|" e' la dimensione
+    local cap_raw = pandoc.utils.stringify(elem.caption or {})
+    local cap_clean = cap_raw:gsub("|[^|]*$", ""):match("^%s*(.-)%s*$")
+    local cap_tex = latex_plain(cap_clean)
+    local label_tex = ""
+    if elem.identifier and elem.identifier ~= "" then
+        label_tex = "\\label{" .. elem.identifier .. "}"
+    end
+
     -- 3. PULIZIA CRITICA: Svuota title e caption.
     -- Questo impedisce a Pandoc di generare "alt={...}" che fa crashare LaTeX.
     -- Come richiesto, se c'era del testo vero (didascalia), viene rimosso per evitare errori.
@@ -245,11 +254,16 @@ function Image(elem)
     -- 5. Genera il codice LaTeX con \begin{figure}[H]
     -- Usiamo RawInline per evitare l'errore __toinline, ma LaTeX lo leggerà come un blocco.
     -- Non inseriamo \caption{}, quindi non ci sarà nessuna didascalia.
-    local latex_code = string.format(
-        "\\begin{figure}[H]\n\\centering\n\\includegraphics[%s]{%s}\n\\end{figure}", 
-        options_str, src
-    )
-    
+    local latex_code
+    if cap_tex ~= "" then
+        latex_code = string.format(
+            "\\begin{figure}[H]\n\\centering\n\\includegraphics[%s]{%s}\n\\caption{%s}%s\n\\end{figure}",
+            options_str, src, cap_tex, label_tex)
+    else
+        latex_code = string.format(
+            "\\begin{figure}[H]\n\\centering\n\\includegraphics[%s]{%s}\n\\end{figure}",
+            options_str, src)
+    end
     return pandoc.RawInline('tex', latex_code)
 end
 
@@ -687,6 +701,16 @@ function Meta(m)
 end
 
 --- ============================================================
+--- Riferimenti incrociati: [@fig:nome] -> Figura~\ref{fig:nome}
+function Cite(elem)
+    local parts = {}
+    for _, c in ipairs(elem.citations) do
+        if not c.id:match("^fig:") then return nil end
+        table.insert(parts, "Figura~\\ref{" .. c.id .. "}")
+    end
+    return pandoc.RawInline('tex', table.concat(parts, ", "))
+end
+
 --- Etichetta della nota (dopo il primo titolo), per i wikilink interni
 function Pandoc(doc)
     local key = note_key(SOURCE)
@@ -708,6 +732,7 @@ return {
     { Meta = Meta },
     { Link = Link },
     { Pandoc = Pandoc },
+    { Cite = Cite },
     { BlockQuote = Aside },
     { Image = Image },
     { BlockQuote = BlockQuote },

@@ -217,6 +217,14 @@ Al posto dell'immagine si può usare un grafico Mermaid dopo la riga `---`.
 ![Didascalia|200](figura.png)
 ```
 
+**Didascalie e riferimenti alle figure**: una didascalia si scrive nel testo alternativo dell'immagine in Markdown, e l'etichetta con `{#fig:nome}`. Il riferimento si fa con `[@fig:nome]` e produce "Figura N.M". Le immagini Obsidian `![[...]]` non hanno didascalia.
+
+```markdown
+![Schema del flusso|250](figura.png){#fig:flusso}
+
+Come mostra la [@fig:flusso], ...
+```
+
 **Diagrammi Mermaid**: blocco ` ```mermaid ` standard. Ogni diagramma viene salvato in `mermaid/` e compilato in PDF da `mmdc`.
 
 **Codice**: ogni blocco ` ```python `, ` ```js `, ` ```bash `, ecc. viene colorato secondo il linguaggio e riceve un'etichetta in alto a destra.
