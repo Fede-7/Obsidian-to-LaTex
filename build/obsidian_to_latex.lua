@@ -701,14 +701,30 @@ function Meta(m)
 end
 
 --- ============================================================
---- Riferimenti incrociati: [@fig:nome] -> Figura~\ref{fig:nome}
+--- Riferimenti incrociati: [@fig:x] -> Figura~\ref, [@tab:x] -> Tabella~\ref, [@eq:x] -> (\ref)
+local REF_FORMAT = {
+    fig = "Figura~\\ref{%s}",
+    tab = "Tabella~\\ref{%s}",
+    eq  = "(\\ref{%s})",
+}
 function Cite(elem)
     local parts = {}
     for _, c in ipairs(elem.citations) do
-        if not c.id:match("^fig:") then return nil end
-        table.insert(parts, "Figura~\\ref{" .. c.id .. "}")
+        local kind = c.id:match("^(%a+):")
+        if not (kind and REF_FORMAT[kind]) then return nil end
+        table.insert(parts, string.format(REF_FORMAT[kind], c.id))
     end
     return pandoc.RawInline('tex', table.concat(parts, ", "))
+end
+
+--- Equazioni numerate: $$ ... \label{eq:x} ... $$ -> ambiente equation
+function Math(elem)
+    if elem.mathtype ~= "DisplayMath" then return nil end
+    local label = elem.text:match("\\label{(eq:[^}]+)}")
+    if not label then return nil end
+    local body = elem.text:gsub("\\label{eq:[^}]+}", "")
+    return pandoc.RawInline('tex',
+        "\\begin{equation}\\label{" .. label .. "}\n" .. body .. "\n\\end{equation}")
 end
 
 --- Etichetta della nota (dopo il primo titolo), per i wikilink interni
@@ -733,6 +749,7 @@ return {
     { Link = Link },
     { Pandoc = Pandoc },
     { Cite = Cite },
+    { Math = Math },
     { BlockQuote = Aside },
     { Image = Image },
     { BlockQuote = BlockQuote },
