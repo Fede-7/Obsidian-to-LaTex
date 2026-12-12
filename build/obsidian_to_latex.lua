@@ -7,12 +7,129 @@
 -- Usage: pandoc input.md --lua-filter=obsidian_to_latex_COMPLETE.lua --listings -t latex -o output.tex
 
 --- ============================================================
+--- PART 0: DIAGNOSTICA (avvisi su stderr)
+--- ============================================================
+--- md-to-tex.sh passa il contesto con variabili d'ambiente:
+---   UB_SOURCE        nome della nota in conversione
+---   UB_IMAGES_DIR    cartella delle immagini (IMAGES_DIR)
+---   UB_IMAGES_CACHE  immagini gia' convertite (webp -> png)
+---   UB_NOTES_DIR     cartella con i collegamenti alle note .md
+--- Ogni avviso ha il prefisso "[ub-check]": build.sh li riepiloga e, con
+--- --strict, li trasforma in errore. Nessun avviso blocca la conversione.
+
+local SOURCE       = os.getenv("UB_SOURCE") or "?"
+local IMAGES_DIR   = os.getenv("UB_IMAGES_DIR")
+local IMAGES_CACHE = os.getenv("UB_IMAGES_CACHE")
+local NOTES_DIR    = os.getenv("UB_NOTES_DIR")
+
+local already_warned = {}
+local function warn(msg)
+    local line = "[ub-check] " .. SOURCE .. ": " .. msg
+    if not already_warned[line] then
+        already_warned[line] = true
+        io.stderr:write(line .. "\n")
+    end
+end
+
+local function file_exists(path)
+    local f = io.open(path, "rb")
+    if f then f:close() return true end
+    return false
+end
+
+local function url_decode(s)
+    return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+local function is_remote(s)
+    return s:match("^%a[%w+.-]*://") ~= nil or s:match("^data:") ~= nil
+end
+
+--- Nomi delle note (minuscoli, senza .md) -> nome reale. Si legge una volta sola.
+local notes_index
+local function note_index()
+    if notes_index then return notes_index end
+    notes_index = {}
+    if NOTES_DIR and NOTES_DIR ~= "" then
+        local ok, names = pcall(pandoc.system.list_directory, NOTES_DIR)
+        if ok then
+            for _, name in ipairs(names) do
+                local base = name:match("^(.*)%.md$")
+                if base then notes_index[base:lower()] = base end
+            end
+        end
+    end
+    return notes_index
+end
+
+--- "Cartella/Nota#Titolo" -> "nota" (come la risolve Obsidian, senza distinguere le maiuscole)
+local function note_key(target)
+    local name = target:gsub("#.*$", ""):gsub("%.md$", ""):match("([^/]*)$") or ""
+    return name:match("^%s*(.-)%s*$"):lower()
+end
+
+--- Testo semplice -> LaTeX sicuro (per i segnaposto)
+local function latex_plain(s)
+    return (s:gsub("[\\%$&%%#_{}~%^]", {
+        ["\\"] = "\\textbackslash{}", ["$"] = "\\$", ["&"] = "\\&", ["%"] = "\\%",
+        ["#"] = "\\#", ["_"] = "\\_", ["{"] = "\\{", ["}"] = "\\}",
+        ["~"] = "\\textasciitilde{}", ["^"] = "\\textasciicircum{}",
+    }))
+end
+
+--- Ritorna true se l'immagine esiste (o non si puo' verificare).
+--- Ritorna false, "immagine" oppure false, "transclusione" se manca.
+local function check_image(src)
+    if not IMAGES_DIR or IMAGES_DIR == "" or is_remote(src) then return true end
+
+    local candidates = { src, url_decode(src) }
+    for _, c in ipairs(candidates) do
+        -- .webp: LaTeX usa la copia .png creata da convert_webp_to_png.sh
+        local png = c:gsub("%.[wW][eE][bB][pP]$", ".png")
+        if c:sub(1, 1) == "/" and file_exists(c) then return true end
+        for _, dir in ipairs({ IMAGES_CACHE, IMAGES_DIR }) do
+            if dir and dir ~= "" and file_exists(dir .. "/" .. png) then return true end
+        end
+    end
+
+    -- ![[Nota]] senza estensione: e' la transclusione di Obsidian, non un'immagine
+    if not src:match("%.%w+$") and note_index()[note_key(src)] then
+        warn("transclusione ![[" .. src .. "]] non supportata: la nota non viene inclusa")
+        return false, "transclusione"
+    end
+    warn("immagine non trovata: " .. src .. " (cercata in " .. IMAGES_DIR .. ")")
+    return false, "immagine"
+end
+
+--- Un wikilink [[Nota]] deve puntare a una nota esistente
+function Link(elem)
+    local is_wikilink = elem.title == "wikilink"
+    for _, c in ipairs(elem.classes or {}) do
+        if c == "wikilink" then is_wikilink = true end
+    end
+    if not is_wikilink then return nil end
+
+    local key = note_key(elem.target)
+    -- [[#Titolo]] punta alla nota stessa: non c'e' niente da verificare
+    if key ~= "" and next(note_index()) ~= nil and not note_index()[key] then
+        warn("wikilink senza nota di destinazione: [[" .. elem.target .. "]]")
+    end
+    return nil
+end
+
+--- ============================================================
 --- PART 1: IMAGE HANDLING
 --- ============================================================
 
 function Image(elem)
     local src = elem.src
-    
+    local found, kind = check_image(src)
+    if found == false then
+        -- Segnaposto visibile nel PDF: il documento compila lo stesso
+        local label = kind .. " non disponibile: " .. src
+        return pandoc.RawInline('tex', '\\fbox{\\textit{[' .. latex_plain(label) .. ']}}')
+    end
+
     -- 1. Converti .webp in .png
     if src:match("%.webp$") then
         src = src:gsub("%.webp$", ".png")
@@ -346,6 +463,16 @@ function Aside(elem)
         return nil
     end
 
+    -- Immagine mancante: il testo resta, al posto dell'immagine un segnaposto
+    local found, kind = check_image(src)
+    if found == false then
+        local blocks = {}
+        for _, b in ipairs(text) do table.insert(blocks, b) end
+        table.insert(blocks, pandoc.RawBlock('tex',
+            '\\fbox{\\textit{[' .. latex_plain(kind .. " non disponibile: " .. src) .. ']}}'))
+        return blocks
+    end
+
     src = src:gsub("%.webp$", ".png")
     local blocks = {
         pandoc.RawBlock('tex', string.format("\\begin{ubaside}{%s}{%s}", size or tag_size or "auto", src))
@@ -520,6 +647,7 @@ end
 
 return {
     { Meta = Meta },
+    { Link = Link },
     { BlockQuote = Aside },
     { Image = Image },
     { BlockQuote = BlockQuote },

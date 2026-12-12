@@ -2,12 +2,24 @@
 
 set -euo pipefail
 
+# Opzioni: --strict (avvisi del controllo = errore), --force (riconverte tutti i capitoli)
+strict=0
+force=0
+args=()
+for a in "$@"; do
+  case "$a" in
+    --strict) strict=1 ;;
+    --force)  force=1 ;;
+    *)        args+=("$a") ;;
+  esac
+done
+
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 project_dir=$(CDPATH= cd -- "$script_dir/.." && pwd)
 
 # carico il file .env
 set -a
-source "$project_dir/.env"
+[ -f "$project_dir/.env" ] && source "$project_dir/.env"
 set +a
 
 # Path configurabili in .env (vedi .env_example). Quelli relativi sono
@@ -56,8 +68,28 @@ for command_name in pandoc lualatex; do
   fi
 done
 
-# Genera i frammenti LaTeX inclusi da main.tex.
-"$script_dir/md-to-tex.sh" "$MD_DIR" "$CHAPTERS_OUT"
+# Converte le immagini .webp in .png (LaTeX non le legge).
+if [ -d "$IMAGES_PATH" ]; then
+  bash "$script_dir/convert_webp_to_png.sh" "$IMAGES_PATH" >/dev/null
+fi
+
+# Genera i frammenti LaTeX inclusi da main.tex (solo quelli cambiati, salvo --force).
+# Gli avvisi del filtro Lua arrivano su stderr con il prefisso [ub-check].
+check_log=$(mktemp)
+trap 'rm -f "$check_log"' EXIT
+if ! UB_FORCE=$force "$script_dir/md-to-tex.sh" "$MD_DIR" "$CHAPTERS_OUT" 2>"$check_log"; then
+  cat "$check_log" >&2
+  exit 1
+fi
+warnings=$(grep -c '^\[ub-check\]' "$check_log" || true)
+if [ "$warnings" -gt 0 ]; then
+  grep '^\[ub-check\]' "$check_log" >&2
+  printf '\nAvvisi di controllo: %s\n' "$warnings" >&2
+  if [ "$strict" -eq 1 ]; then
+    printf 'Build interrotta: --strict attivo.\n' >&2
+    exit 1
+  fi
+fi
 
 # \lstinline con caratteri non ASCII manda in errore listings (LuaLaTeX):
 # in quei soli casi si usa \texttt (JetBrains), il resto resta com'è.
@@ -114,8 +146,8 @@ paper_spec() {
   esac
 }
 
-if [ "$#" -gt 0 ]; then
-  formats=("$@")
+if [ "${#args[@]}" -gt 0 ]; then
+  formats=("${args[@]}")
 else
   formats=(A4 Screen) #aggiungere B5J se decommentato
 fi
@@ -166,6 +198,6 @@ done
 cp "$PDF_OUT/main-${formats[0]}.pdf" main.pdf
 
 #cancella i file momentanei
-latexmk -c
+latexmk -c >/dev/null 2>&1 || true
 
 echo "Compilazione completata -> pdf/: $(printf 'main-%s.pdf ' "${formats[@]}")"

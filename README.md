@@ -144,14 +144,14 @@ Alla prima esecuzione lo script:
 
 | Argomento | Formato | Uso |
 |---|---|---|
-| `B5J` | B5 (182 × 257 mm) | Tablet e lettura digitale |
-| `A4` | A4 | Stampa classica |
-| `Print2Up` | A5 | Stampa, 2 pagine per foglio A4 |
-| `Screen` | 528 × 297 mm | Monitor e proiettori |
+| `A4` | A4 | Stampa classica (predefinito) |
+| `Screen` | 528 × 297 mm | Monitor e proiettori (predefinito) |
+
+`B5J` è commentato in `build.sh` (funzione `paper_spec`) e `Print2Up` non è definito: per usarli va riattivata o aggiunta la voce lì.
 
 ### Risultato
 
-- `pdf/main-B5J.pdf`, `pdf/main-A4.pdf`, `pdf/main-Print2Up.pdf`, `pdf/main-Screen.pdf`
+- `pdf/main-A4.pdf`, `pdf/main-Screen.pdf` (secondo i formati richiesti)
 - `main.pdf` nella radice (copia del primo formato richiesto)
 
 Per generare solo il PDF di un singolo formato senza ripetere le conversioni, puoi lanciare la compilazione direttamente, ma il modo consigliato è sempre `build.sh`.
@@ -163,6 +163,26 @@ Per generare solo il PDF di un singolo formato senza ripetere le conversioni, pu
 ```
 
 Lo script converte i `.webp` in `.png` (anche quelli con estensione `.png` che in realtà sono WebP) e cancella l'originale `.webp`.
+
+---
+
+### Controlli, opzioni e watch
+
+```bash
+./build/build.sh A4 --strict   # interrompe la build se il controllo trova problemi
+./build/build.sh --force       # riconverte tutti i capitoli (di norma salta quelli invariati)
+./build/watch.sh A4            # ricompila quando cambia una nota, un'immagine o la build
+```
+
+- **Controllo** (prefisso `[ub-check]` su stderr): segnala wikilink senza nota di destinazione, immagini mancanti e transclusioni `![[Nota]]`, che non sono supportate. Senza `--strict` la build prosegue: al posto dell'immagine mancante compare un segnaposto `[immagine non disponibile: …]`.
+- **Build incrementale**: un capitolo viene riconvertito solo se la nota, il template o il filtro Lua sono più recenti.
+- **`order.txt`** nella radice: un nome di nota per riga (con o senza `.md`, `#` per i commenti). Decide l'ordine di conversione; le note non elencate seguono in ordine alfabetico. `main.tex` include ancora i capitoli a mano, quindi l'ordine nel PDF dipende da lì.
+- **Immagini `.webp`**: ogni build richiama `convert_webp_to_png.sh` sulla cartella `Images`, che crea i `.png` e **cancella i `.webp` originali**.
+- **`.env` opzionale**: se `OBSIDIAN_NOTES_DIR` (e gli altri percorsi) sono già nell'ambiente, il file non serve.
+
+**Requisiti emersi dalle prove** (oltre a quelli sopra):
+- Pandoc di Ubuntu 24.04 (3.1.3) non riconosce `--syntax-highlighting`: serve una versione più recente (testato con Pandoc 3.9).
+- Pacchetti Debian/Ubuntu: `texlive-luatex`, `texlive-lang-italian`, `texlive-plain-generic`, `fonts-noto-core`, `fonts-noto-cjk`, `fonts-dejavu-core`, `fonts-lmodern`. Senza i font Noto e DejaVu la classe non compila (font di ripiego).
 
 ---
 

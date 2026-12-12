@@ -21,6 +21,11 @@ resolve_path() {
 default_input=$(resolve_path "${MD_SOURCE_DIR:-chapters_md}")
 default_output=$(resolve_path "${CHAPTERS_DIR:-chapters}")
 
+# Contesto per il filtro Lua (controlli su immagini e wikilink).
+export UB_IMAGES_DIR=$(resolve_path "${IMAGES_DIR:-Images}")
+export UB_NOTES_DIR="$default_input"
+export UB_IMAGES_CACHE=""
+
 usage() {
     printf 'Uso: %s [FILE.md [FILE.tex]]\n' "$(basename "$0")"
     printf '     %s DIRECTORY [OUTPUT_DIRECTORY]\n' "$(basename "$0")"
@@ -39,6 +44,16 @@ convert_file() {
     local real_input
     real_input=$(realpath -e -- "$input")
     mkdir -p "$(dirname -- "$output")"
+
+    # Build incrementale: salta la nota se il capitolo e' piu' recente della nota,
+    # del template e del filtro Lua. UB_FORCE=1 forza la riconversione.
+    if [ "${UB_FORCE:-0}" != 1 ] && [ -f "$output" ] \
+       && [ "$output" -nt "$real_input" ] && [ "$output" -nt "$template" ] \
+       && [ "$output" -nt "$lua_filter" ]; then
+        printf 'Invariato: %s\n' "$input"
+        return 0
+    fi
+    export UB_SOURCE="$(basename -- "$input")"
 
     # ===== PANDOC CONVERSION =====
     # Pre-elaborazione: in Obsidian una tabella dentro un callout puo' seguire
@@ -87,11 +102,24 @@ if [ -d "$input" ]; then
     output_directory=${output_directory:-$default_output}
     mkdir -p "$output_directory"
 
-    # Nota il flag -L aggiunto a find per seguire i collegamenti simbolici
-    while IFS= read -r -d '' markdown_file; do
-        filename=$(basename "$markdown_file" .md)
+    # Ordine: prima le note elencate in order.txt (una per riga, con o senza .md,
+    # righe che iniziano con # sono commenti), poi le altre in ordine alfabetico.
+    order_file="$project_dir/order.txt"
+    ordered_list=$(
+        if [ -f "$order_file" ]; then
+            sed 's/\r$//; s/#.*$//; s/^[[:space:]]*//; s/[[:space:]]*$//' "$order_file" \
+              | { grep -v '^$' || true; } | sed 's/\.md$//; s/$/.md/'
+        fi
+        find -L "$input" -maxdepth 1 \( -type f -o -type l \) -name '*.md' -printf '%f\n' | sort
+    )
+    # awk '!seen[$0]++' tiene la prima occorrenza di ogni nome
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        markdown_file="$input/$name"
+        [ -e "$markdown_file" ] || continue
+        filename=$(basename "$name" .md)
         convert_file "$markdown_file" "$output_directory/$filename.tex"
-    done < <(find -L "$input" -maxdepth 1 \( -type f -o -type l \) -name '*.md' -print0 | sort -z)
+    done < <(printf '%s\n' "$ordered_list" | awk '!seen[$0]++')
 else
     if [ ! -f "$input" ] && [ ! -L "$input" ]; then
         printf 'File non trovato: %s\n' "$input" >&2
